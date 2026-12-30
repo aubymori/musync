@@ -1,0 +1,6 @@
+C:/Users/Aubrey/src/musync/build/CMakeFiles/musync_core.dir
+C:/Users/Aubrey/src/musync/build/CMakeFiles/musync.dir
+C:/Users/Aubrey/src/musync/build/CMakeFiles/musync_tests.dir
+C:/Users/Aubrey/src/musync/build/CMakeFiles/RUN_TESTS.dir
+C:/Users/Aubrey/src/musync/build/CMakeFiles/ALL_BUILD.dir
+C:/Users/Aubrey/src/musync/build/CMakeFiles/ZERO_CHECK.dir

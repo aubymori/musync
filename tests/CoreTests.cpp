@@ -1,0 +1,194 @@
+#include "MusicLibrary.h"
+#include "PlatformPaths.h"
+#include "Playlist.h"
+#include "TrackMetadata.h"
+
+#include <cstdint>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <vector>
+
+#define CHECK(cond)                                                                      \
+    do {                                                                                 \
+        if (!(cond)) {                                                                   \
+            std::cerr << "[FAIL] " << __FILE__ << ":" << __LINE__ << ": " #cond << "\n"; \
+            std::exit(1);                                                                \
+        }                                                                                \
+    } while (0)
+
+namespace fs = std::filesystem;
+
+namespace {
+
+void WriteBE32(std::vector<uint8_t>& out, uint32_t v) {
+    out.push_back(static_cast<uint8_t>((v >> 24) & 0xFF));
+    out.push_back(static_cast<uint8_t>((v >> 16) & 0xFF));
+    out.push_back(static_cast<uint8_t>((v >> 8) & 0xFF));
+    out.push_back(static_cast<uint8_t>(v & 0xFF));
+}
+
+void WriteSynchsafe32(std::vector<uint8_t>& out, uint32_t v) {
+    out.push_back(static_cast<uint8_t>((v >> 21) & 0x7F));
+    out.push_back(static_cast<uint8_t>((v >> 14) & 0x7F));
+    out.push_back(static_cast<uint8_t>((v >> 7) & 0x7F));
+    out.push_back(static_cast<uint8_t>(v & 0x7F));
+}
+
+void AppendId3TextFrame(std::vector<uint8_t>& frames, const char id[4], const std::string& text) {
+    frames.insert(frames.end(), id, id + 4);
+    WriteBE32(frames, static_cast<uint32_t>(1 + text.size()));
+    frames.push_back(0);
+    frames.push_back(0);
+    frames.push_back(3); // UTF-8
+    frames.insert(frames.end(), text.begin(), text.end());
+}
+
+void AppendId3ApicFrame(std::vector<uint8_t>& frames, const std::vector<uint8_t>& imgBytes) {
+    const std::string mime = "image/png";
+    std::vector<uint8_t> body;
+    body.push_back(0); // ISO-8859-1
+    body.insert(body.end(), mime.begin(), mime.end());
+    body.push_back(0); // null terminator
+    body.push_back(3); // Cover (front)
+    body.push_back(0); // empty description
+    body.insert(body.end(), imgBytes.begin(), imgBytes.end());
+
+    const char id[4] = {'A', 'P', 'I', 'C'};
+    frames.insert(frames.end(), id, id + 4);
+    WriteBE32(frames, static_cast<uint32_t>(body.size()));
+    frames.push_back(0);
+    frames.push_back(0);
+    frames.insert(frames.end(), body.begin(), body.end());
+}
+
+void WriteSyntheticMp3(const fs::path& p,
+                       const std::string& title,
+                       const std::string& artist,
+                       const std::string& album,
+                       const std::string& year,
+                       const std::string& track,
+                       const std::string& tlenMs,
+                       const std::vector<uint8_t>* coverBytes) {
+    fs::create_directories(p.parent_path());
+    std::vector<uint8_t> frames;
+    AppendId3TextFrame(frames, "TIT2", title);
+    AppendId3TextFrame(frames, "TPE1", artist);
+    AppendId3TextFrame(frames, "TALB", album);
+    AppendId3TextFrame(frames, "TYER", year);
+    AppendId3TextFrame(frames, "TRCK", track);
+    AppendId3TextFrame(frames, "TLEN", tlenMs);
+    if (coverBytes && !coverBytes->empty()) {
+        AppendId3ApicFrame(frames, *coverBytes);
+    }
+
+    std::vector<uint8_t> fileData;
+    fileData.push_back('I');
+    fileData.push_back('D');
+    fileData.push_back('3');
+    fileData.push_back(3); // ID3v2.3
+    fileData.push_back(0);
+    fileData.push_back(0);
+    WriteSynchsafe32(fileData, static_cast<uint32_t>(frames.size()));
+    fileData.insert(fileData.end(), frames.begin(), frames.end());
+
+    std::ofstream out(p, std::ios::binary | std::ios::trunc);
+    out.write(reinterpret_cast<const char*>(fileData.data()), static_cast<std::streamsize>(fileData.size()));
+}
+
+void TestDefaultMusicFolder() {
+    fs::path p = musync::GetDefaultMusicFolder();
+    CHECK(!p.empty());
+    std::cout << "[PASS] GetDefaultMusicFolder -> " << musync::PathToUtf8(p) << "\n";
+}
+
+void TestMetadataLibraryAndM3u8() {
+    fs::path tmpRoot = fs::temp_directory_path() / "musync_test_library";
+    std::error_code ec;
+    fs::remove_all(tmpRoot, ec);
+    fs::create_directories(tmpRoot);
+
+    // Fake PNG header + payload (>16 bytes)
+    std::vector<uint8_t> coverA = {0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A,
+                                   1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14};
+    std::vector<uint8_t> coverB = {0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A,
+                                   9, 8, 7, 6, 5, 4, 3, 2, 1, 0, 11, 12, 13, 14};
+
+    fs::path song1 = tmpRoot / "Kanye West" / "Graduation" / "01 Good Morning.mp3";
+    fs::path song2 = tmpRoot / "Kanye West" / "Graduation" / "02 Champion.mp3";
+    fs::path song3 = tmpRoot / "Kanye West" / "The College Dropout" / "01 Intro.mp3";
+    fs::path song4 = tmpRoot / "Daft Punk" / "Discovery" / "01 One More Time.mp3";
+
+    WriteSyntheticMp3(song1, "Good Morning", "Kanye West", "Graduation", "2007", "1/13", "195000", &coverA);
+    WriteSyntheticMp3(song2, "Champion", "Kanye West", "Graduation", "2007", "2/13", "167000", &coverA);
+    WriteSyntheticMp3(song3, "Intro", "Kanye West", "The College Dropout", "2004", "1", "19000", &coverB);
+    WriteSyntheticMp3(song4, "One More Time", "Daft Punk", "Discovery", "2001", "1", "320000", &coverB);
+
+    // Create an .m3u8 playlist with relative paths
+    fs::path plPath = tmpRoot / "Favorites.m3u8";
+    {
+        musync::PlaylistData pd;
+        pd.name = "Favorites";
+        pd.tracks.push_back(musync::ReadTrackMetadata(song1));
+        pd.tracks.push_back(musync::ReadTrackMetadata(song4));
+        std::string err;
+        bool saved = musync::SaveM3u8Playlist(pd, plPath, &err);
+        CHECK(saved && err.empty());
+    }
+
+    // Scan library
+    musync::MusicLibrary lib = musync::MusicLibrary::Scan(tmpRoot);
+    CHECK(lib.Tracks().size() == 4);
+    CHECK(lib.Playlists().size() == 1);
+    CHECK(lib.Playlists()[0].displayName == "Favorites");
+    CHECK(lib.Playlists()[0].trackCount == 2);
+
+    // Verify artist alphabetical sort: Daft Punk before Kanye West
+    CHECK(lib.Artists().size() == 2);
+    CHECK(lib.Artists()[0].name == "Daft Punk");
+    CHECK(lib.Artists()[1].name == "Kanye West");
+
+    // Verify album date sort for Kanye West: 2004 before 2007, formatted "YYYY - Album"
+    const auto& kanyeAlbums = lib.Artists()[1].albums;
+    CHECK(kanyeAlbums.size() == 2);
+    CHECK(kanyeAlbums[0].FormatLabel() == "2004 - The College Dropout");
+    CHECK(kanyeAlbums[1].FormatLabel() == "2007 - Graduation");
+
+    // Verify track order & formatting inside Graduation: "1. Good Morning", "2. Champion"
+    const auto& gradTracks = kanyeAlbums[1].trackIndices;
+    CHECK(gradTracks.size() == 2);
+    CHECK(lib.Tracks()[gradTracks[0]].FormatTrackLabel() == "1. Good Morning");
+    CHECK(lib.Tracks()[gradTracks[1]].FormatTrackLabel() == "2. Champion");
+    CHECK(lib.Tracks()[gradTracks[0]].durationSeconds == 195);
+
+    // Verify cover art extraction and shared hash detection
+    musync::CoverArtCache cache;
+    auto c1 = cache.Get(song1);
+    auto c2 = cache.Get(song2);
+    auto c3 = cache.Get(song3);
+    CHECK(c1->IsValid() && c2->IsValid() && c3->IsValid());
+    CHECK(c1->hash == c2->hash);
+    CHECK(c1->hash != c3->hash);
+
+    // Reload saved M3U8 playlist and verify resolved tracks
+    musync::PlaylistData loaded;
+    std::string err;
+    bool ok = musync::LoadM3u8Playlist(plPath, &lib, loaded, &err);
+    CHECK(ok && err.empty());
+    CHECK(loaded.tracks.size() == 2);
+    CHECK(loaded.tracks[0].EffectiveTitle() == "Good Morning");
+    CHECK(loaded.tracks[1].EffectiveTitle() == "One More Time");
+
+    fs::remove_all(tmpRoot, ec);
+    std::cout << "[PASS] TestMetadataLibraryAndM3u8\n";
+}
+
+} // namespace
+
+int main() {
+    TestDefaultMusicFolder();
+    TestMetadataLibraryAndM3u8();
+    std::cout << "All musync core tests passed.\n";
+    return 0;
+}
