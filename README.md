@@ -1,3 +1,8 @@
+> [!IMPORTANT]
+> This program was made entirely by Gemini Neon. It is heavily opinionated and only made for my own use.
+> I am releasing it in case someone else finds it useful or wants to fork it for their own use.
+> It is completely untested on anything but Windows.
+
 # musync
 
 A cross-platform C++ playlist manager built with **CMake** and **wxWidgets**.
