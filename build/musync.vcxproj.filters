@@ -16,6 +16,9 @@
     <ClCompile Include="C:\Users\Aubrey\src\musync\src\PlaylistPane.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="C:\Users\Aubrey\src\musync\src\FtpSyncDialog.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="C:\Users\Aubrey\src\musync\src\MainFrame.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -31,6 +34,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="C:\Users\Aubrey\src\musync\src\PlaylistPane.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\Aubrey\src\musync\src\FtpSyncDialog.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="C:\Users\Aubrey\src\musync\src\MainFrame.h">

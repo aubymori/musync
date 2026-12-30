@@ -473,6 +473,8 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
     <ClCompile Include="C:\Users\Aubrey\src\musync\src\LibraryBrowserPanel.cpp" />
     <ClInclude Include="C:\Users\Aubrey\src\musync\src\PlaylistPane.h" />
     <ClCompile Include="C:\Users\Aubrey\src\musync\src\PlaylistPane.cpp" />
+    <ClInclude Include="C:\Users\Aubrey\src\musync\src\FtpSyncDialog.h" />
+    <ClCompile Include="C:\Users\Aubrey\src\musync\src\FtpSyncDialog.cpp" />
     <ClInclude Include="C:\Users\Aubrey\src\musync\src\MainFrame.h" />
     <ClCompile Include="C:\Users\Aubrey\src\musync\src\MainFrame.cpp" />
     <ResourceCompile Include="C:\Users\Aubrey\src\musync\resources\musync.rc" />

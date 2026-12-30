@@ -1,3 +1,4 @@
+#include "FtpSync.h"
 #include "MusicLibrary.h"
 #include "PlatformPaths.h"
 #include "Playlist.h"
@@ -277,11 +278,43 @@ void TestFoobar2000Import() {
 }
 #endif
 
+void TestNormalizeRemotePath() {
+    CHECK(musync::NormalizeRemotePath("") == "/");
+    CHECK(musync::NormalizeRemotePath("/") == "/");
+    CHECK(musync::NormalizeRemotePath("Music") == "/Music");
+    CHECK(musync::NormalizeRemotePath("/Music/") == "/Music");
+    CHECK(musync::NormalizeRemotePath("\\storage\\emulated\\0\\Music\\") == "/storage/emulated/0/Music");
+    CHECK(musync::NormalizeRemotePath("//a///b//") == "/a/b");
+    std::cout << "[PASS] TestNormalizeRemotePath\n";
+}
+
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    // Optional CLI mode for end-to-end FTP sync testing against a running local FTP server:
+    // musync_tests --ftp-sync <libraryDir> <host> <port> <remotePath> [deleteExtraneous:0|1] [user] [pass]
+    if (argc >= 6 && std::string(argv[1]) == "--ftp-sync") {
+        musync::FtpDeviceConfig dev;
+        dev.name = std::string(argv[3]) + ":" + argv[4];
+        dev.host = argv[3];
+        dev.port = static_cast<uint16_t>(std::atoi(argv[4]));
+        dev.remotePath = argv[5];
+        if (argc >= 7) dev.deleteExtraneous = (std::string(argv[6]) == "1");
+        if (argc >= 8) dev.username = argv[7];
+        if (argc >= 9) dev.password = argv[8];
+
+        auto res = musync::SyncLibraryToFtpDevice(musync::Utf8ToPath(argv[2]), dev);
+        std::cout << (res.success ? "[SYNC OK] " : "[SYNC FAIL] ") << res.message
+                  << " (uploaded=" << res.tracksUploaded
+                  << ", skipped=" << res.tracksSkipped
+                  << ", playlists=" << res.playlistsUploaded
+                  << ", deleted=" << res.filesDeleted << ")\n";
+        return res.success ? 0 : 1;
+    }
+
     TestDefaultMusicFolder();
     TestMetadataLibraryAndM3u8();
+    TestNormalizeRemotePath();
 #ifdef _WIN32
     TestFoobar2000Import();
 #endif

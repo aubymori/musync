@@ -1,2 +1,2 @@
-CoreTests 3 0.046449
+CoreTests 4 0.0217316
 ---

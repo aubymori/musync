@@ -42,6 +42,7 @@ private:
     void OnChangeLibraryFolder(wxCommandEvent& event);
     void OnResetLibraryFolder(wxCommandEvent& event);
     void OnRefreshLibrary(wxCommandEvent& event);
+    void OnSyncFtpDevices(wxCommandEvent& event);
     void OnExit(wxCommandEvent& event);
 
     void OnEditUndo(wxCommandEvent& event);

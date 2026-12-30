@@ -17,7 +17,8 @@ A cross-platform C++ playlist manager built with **CMake** and **wxWidgets**.
     - Drag tracks (or albums/artists) from the **Library** tab or between/within playlist panes to insert or reorder at the exact drop position (with visual drop indicator).
   - **Full Editing Support**: `Delete`, Cut (`Ctrl+X`), Copy (`Ctrl+C`), Paste (`Ctrl+V`), Select All (`Ctrl+A`), Undo (`Ctrl+Z`), Redo (`Ctrl+Y`), Save (`Ctrl+S`), and context menus.
 - **Built-in Audio Tag & Cover Art Reader**: Reads metadata and embedded/folder cover art from MP3 (ID3v2/v1), FLAC, Ogg Vorbis/Opus, MP4/M4A, and WAV files with zero extra external dependencies.
-- **foobar2000 Integration (Windows only)**: Right-click any playlist in the **Playlists** tab and choose **Import to foobar2000** to import it into foobar2000's playlist library (updating an existing playlist of the same name in place).
+- **foobar2000 Integration (Windows only)**: Right-click any playlist in the **Playlists** tab and choose **Import to foobar2000** to import it into foobar2000's playlist library (updating an existing playlist of the same name in place; requires foobar2000 to be closed).
+- **Multi-Device FTP Sync**: Manage multiple target devices (each with IP/host, port, remote device path, optional credentials, and optional extraneous-file cleanup) under **Sync -> FTP Devices...** (`Ctrl+Shift+Y`) to incrementally sync all tracks and `.m3u8` playlists from your host library.
 
 ## Building
 
@@ -38,3 +39,18 @@ Run tests:
 ```bash
 ctest --test-dir build -C Release --output-on-failure
 ```
+
+### Testing FTP Sync Locally
+
+A smaller sample library and zero-dependency Python FTP server are provided in `test_env/`:
+
+1. Generate the sample library (`test_env/sample_library/`) and simulated device folders:
+   ```bash
+   python test_env/setup_sample_library.py
+   ```
+2. Start two local test FTP servers (`127.0.0.1:2121` and `127.0.0.1:2122`):
+   ```bash
+   python test_env/local_ftp_server.py
+   ```
+3. In `musync`, choose **File -> Change Music Library Folder...** and select `test_env/sample_library`.
+4. Open **Sync -> FTP Devices...**, add devices pointing to `127.0.0.1:2121` (path `/Music`) and `127.0.0.1:2122` (path `/storage/Music`), and click **Sync Checked Devices**.

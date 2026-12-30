@@ -25,6 +25,8 @@ set(MUSYNC_CORE_SOURCES
     src/Playlist.cpp
     src/MusicLibrary.h
     src/MusicLibrary.cpp
+    src/FtpSync.h
+    src/FtpSync.cpp
 )
 
 if(WIN32)
@@ -39,7 +41,7 @@ add_library(musync_core STATIC ${MUSYNC_CORE_SOURCES})
 target_include_directories(musync_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 if(WIN32)
-    target_link_libraries(musync_core PUBLIC shell32 ole32 version)
+    target_link_libraries(musync_core PUBLIC shell32 ole32 version ws2_32)
 endif()
 
 if(MSVC)
@@ -59,6 +61,8 @@ set(MUSYNC_GUI_SOURCES
     src/LibraryBrowserPanel.cpp
     src/PlaylistPane.h
     src/PlaylistPane.cpp
+    src/FtpSyncDialog.h
+    src/FtpSyncDialog.cpp
     src/MainFrame.h
     src/MainFrame.cpp
 )

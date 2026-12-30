@@ -1,5 +1,6 @@
 #include "MainFrame.h"
 #include "DragDropData.h"
+#include "FtpSyncDialog.h"
 #include "PlatformPaths.h"
 #ifdef _WIN32
 #include "Foobar2000Import.h"
@@ -24,7 +25,8 @@ enum {
     ID_FILE_SAVE_ALL,
     ID_FILE_CHANGE_LIBRARY,
     ID_FILE_RESET_LIBRARY,
-    ID_FILE_REFRESH_LIBRARY
+    ID_FILE_REFRESH_LIBRARY,
+    ID_SYNC_FTP_DEVICES
 };
 
 struct ScanProgressPayload {
@@ -93,6 +95,11 @@ void MainFrame::BuildMenuBar() {
     editMenu->Append(wxID_SELECTALL, wxS("Select &All\tCtrl+A"));
     menuBar->Append(editMenu, wxS("&Edit"));
 
+    // Sync menu
+    auto* syncMenu = new wxMenu();
+    syncMenu->Append(ID_SYNC_FTP_DEVICES, wxS("&FTP Devices...\tCtrl+Shift+Y"));
+    menuBar->Append(syncMenu, wxS("&Sync"));
+
     SetMenuBar(menuBar);
 
     Bind(wxEVT_MENU, &MainFrame::OnNewPlaylist, this, ID_FILE_NEW_PLAYLIST);
@@ -102,6 +109,7 @@ void MainFrame::BuildMenuBar() {
     Bind(wxEVT_MENU, &MainFrame::OnChangeLibraryFolder, this, ID_FILE_CHANGE_LIBRARY);
     Bind(wxEVT_MENU, &MainFrame::OnResetLibraryFolder, this, ID_FILE_RESET_LIBRARY);
     Bind(wxEVT_MENU, &MainFrame::OnRefreshLibrary, this, ID_FILE_REFRESH_LIBRARY);
+    Bind(wxEVT_MENU, &MainFrame::OnSyncFtpDevices, this, ID_SYNC_FTP_DEVICES);
     Bind(wxEVT_MENU, &MainFrame::OnExit, this, wxID_EXIT);
 
     Bind(wxEVT_MENU, &MainFrame::OnEditUndo, this, wxID_UNDO);
@@ -464,6 +472,35 @@ void MainFrame::OnResetLibraryFolder(wxCommandEvent& /*event*/) {
 
 void MainFrame::OnRefreshLibrary(wxCommandEvent& /*event*/) {
     StartLibraryScan(m_libraryFolder);
+}
+
+void MainFrame::OnSyncFtpDevices(wxCommandEvent& /*event*/) {
+    // Offer to save any dirty playlists before syncing so devices receive the latest versions
+    bool anyDirty = (m_leftPlaylistPane->HasPlaylist() && m_leftPlaylistPane->IsDirty()) ||
+                    (m_rightPlaylistPane->HasPlaylist() && m_rightPlaylistPane->IsDirty());
+    if (anyDirty) {
+        int ans = wxMessageBox(
+            wxS("You have unsaved playlist changes. Save all open playlists before syncing?"),
+            wxS("FTP Device Sync"),
+            wxYES_NO | wxCANCEL | wxICON_QUESTION,
+            this);
+        if (ans == wxCANCEL) {
+            return;
+        }
+        if (ans == wxYES) {
+            if (m_leftPlaylistPane->HasPlaylist() && m_leftPlaylistPane->IsDirty() &&
+                !m_leftPlaylistPane->SavePlaylist()) {
+                return;
+            }
+            if (m_rightPlaylistPane->HasPlaylist() && m_rightPlaylistPane->IsDirty() &&
+                !m_rightPlaylistPane->SavePlaylist()) {
+                return;
+            }
+        }
+    }
+
+    FtpSyncDialog dlg(this, m_libraryFolder);
+    dlg.ShowModal();
 }
 
 void MainFrame::OnExit(wxCommandEvent& /*event*/) {
