@@ -17,6 +17,7 @@ A cross-platform C++ playlist manager built with **CMake** and **wxWidgets**.
     - Drag tracks (or albums/artists) from the **Library** tab or between/within playlist panes to insert or reorder at the exact drop position (with visual drop indicator).
   - **Full Editing Support**: `Delete`, Cut (`Ctrl+X`), Copy (`Ctrl+C`), Paste (`Ctrl+V`), Select All (`Ctrl+A`), Undo (`Ctrl+Z`), Redo (`Ctrl+Y`), Save (`Ctrl+S`), and context menus.
 - **Built-in Audio Tag & Cover Art Reader**: Reads metadata and embedded/folder cover art from MP3 (ID3v2/v1), FLAC, Ogg Vorbis/Opus, MP4/M4A, and WAV files with zero extra external dependencies.
+- **foobar2000 Integration (Windows only)**: Right-click any playlist in the **Playlists** tab and choose **Import to foobar2000** to import it into foobar2000's playlist library (updating an existing playlist of the same name in place).
 
 ## Building
 

@@ -1,21 +1,23 @@
-Start testing: Dec 30 16:05 Central Standard Time
+Start testing: Dec 30 16:54 Central Standard Time
 ----------------------------------------------------------
 1/1 Testing: CoreTests
 1/1 Test: CoreTests
 Command: "C:/Users/Aubrey/src/musync/build/Release/musync_tests.exe"
 Directory: C:/Users/Aubrey/src/musync/build
-"CoreTests" start time: Dec 30 16:05 Central Standard Time
+"CoreTests" start time: Dec 30 16:54 Central Standard Time
 Output:
 ----------------------------------------------------------
 [PASS] GetDefaultMusicFolder -> D:\Music
 [PASS] TestMetadataLibraryAndM3u8
+[INFO] Detected foobar2000 at: C:\Program Files (x86)\foobar2000\foobar2000.exe playlists: C:\Users\Aubrey\AppData\Roaming\foobar2000\playlists-v1.4
+[PASS] TestFoobar2000Import
 All musync core tests passed.
 <end of output>
-Test time =   0.12 sec
+Test time =   0.14 sec
 ----------------------------------------------------------
 Test Passed.
-"CoreTests" end time: Dec 30 16:05 Central Standard Time
+"CoreTests" end time: Dec 30 16:54 Central Standard Time
 "CoreTests" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-End testing: Dec 30 16:05 Central Standard Time
+End testing: Dec 30 16:54 Central Standard Time

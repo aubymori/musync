@@ -38,6 +38,9 @@ public:
         std::function<void()> onRequestRefresh;
         std::function<void(const std::filesystem::path&)> onPlaylistDeleted;
         std::function<void(const std::filesystem::path&, const std::filesystem::path&)> onPlaylistRenamed;
+#ifdef _WIN32
+        std::function<void(const std::filesystem::path&)> onImportToFoobar2000;
+#endif
     };
 
     LibraryBrowserPanel(wxWindow* parent, Callbacks callbacks);

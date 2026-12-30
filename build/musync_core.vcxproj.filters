@@ -13,6 +13,9 @@
     <ClCompile Include="C:\Users\Aubrey\src\musync\src\MusicLibrary.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="C:\Users\Aubrey\src\musync\src\Foobar2000Import.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="C:\Users\Aubrey\src\musync\src\PlatformPaths.h">
@@ -25,6 +28,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="C:\Users\Aubrey\src\musync\src\MusicLibrary.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\Aubrey\src\musync\src\Foobar2000Import.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

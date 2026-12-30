@@ -16,7 +16,7 @@ find_package(wxWidgets REQUIRED COMPONENTS core base)
 include(${wxWidgets_USE_FILE})
 
 # Core non-GUI library (shared between GUI app and unit tests)
-add_library(musync_core STATIC
+set(MUSYNC_CORE_SOURCES
     src/PlatformPaths.h
     src/PlatformPaths.cpp
     src/TrackMetadata.h
@@ -27,10 +27,19 @@ add_library(musync_core STATIC
     src/MusicLibrary.cpp
 )
 
+if(WIN32)
+    list(APPEND MUSYNC_CORE_SOURCES
+        src/Foobar2000Import.h
+        src/Foobar2000Import.cpp
+    )
+endif()
+
+add_library(musync_core STATIC ${MUSYNC_CORE_SOURCES})
+
 target_include_directories(musync_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 if(WIN32)
-    target_link_libraries(musync_core PUBLIC shell32 ole32)
+    target_link_libraries(musync_core PUBLIC shell32 ole32 version)
 endif()
 
 if(MSVC)

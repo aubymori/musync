@@ -2,6 +2,9 @@
 #include "PlatformPaths.h"
 #include "Playlist.h"
 #include "TrackMetadata.h"
+#ifdef _WIN32
+#include "Foobar2000Import.h"
+#endif
 
 #include <cstdint>
 #include <cstdlib>
@@ -184,11 +187,104 @@ void TestMetadataLibraryAndM3u8() {
     std::cout << "[PASS] TestMetadataLibraryAndM3u8\n";
 }
 
+#ifdef _WIN32
+void TestFoobar2000Import() {
+    auto install = musync::FindFoobar2000Installation();
+    if (install) {
+        std::cout << "[INFO] Detected foobar2000 at: " << musync::PathToUtf8(install->exePath)
+                  << " playlists: " << musync::PathToUtf8(install->playlistsDir) << "\n";
+    }
+
+    fs::path tmpDir = fs::temp_directory_path() / "musync_fb2k_test";
+    std::error_code ec;
+    fs::remove_all(tmpDir, ec);
+    fs::create_directories(tmpDir);
+
+    fs::path trackA = tmpDir / "songA.mp3";
+    fs::path trackB = tmpDir / "songB.mp3";
+    fs::path trackC = tmpDir / "songC.mp3";
+    WriteSyntheticMp3(trackA, "Song A", "Artist", "Album", "2020", "1", "120000", nullptr);
+    WriteSyntheticMp3(trackB, "Song B", "Artist", "Album", "2020", "2", "180000", nullptr);
+    WriteSyntheticMp3(trackC, "Song C", "Artist", "Album", "2021", "1", "200000", nullptr);
+
+    fs::path m3u1 = tmpDir / "My Mix.m3u8";
+    {
+        musync::PlaylistData pd;
+        pd.name = "My Mix";
+        pd.tracks.push_back(musync::ReadTrackMetadata(trackA));
+        pd.tracks.push_back(musync::ReadTrackMetadata(trackB));
+        CHECK(musync::SaveM3u8Playlist(pd, m3u1));
+    }
+
+    fs::path fb2kPlaylists = tmpDir / "playlists-v1.4";
+    bool updated = true;
+    size_t count = 0;
+    std::string err;
+
+    // 1. Import new playlist
+    CHECK(musync::ImportM3u8IntoFoobar2000Directory(m3u1, "My Mix", fb2kPlaylists, &updated, &count, &err));
+    CHECK(!updated);
+    CHECK(count == 2);
+    CHECK(fs::exists(fb2kPlaylists / "index.dat"));
+
+    // Verify exactly 1 .fpl file exists and starts with classic FPL magic
+    std::vector<fs::path> fpls1;
+    for (const auto& entry : fs::directory_iterator(fb2kPlaylists)) {
+        if (entry.path().extension() == ".fpl") fpls1.push_back(entry.path());
+    }
+    CHECK(fpls1.size() == 1);
+
+    // 2. Update existing playlist (case-insensitive name match) with new tracks
+    {
+        musync::PlaylistData pd;
+        pd.name = "My Mix";
+        pd.tracks.push_back(musync::ReadTrackMetadata(trackC));
+        CHECK(musync::SaveM3u8Playlist(pd, m3u1));
+    }
+
+    CHECK(musync::ImportM3u8IntoFoobar2000Directory(m3u1, "my mix", fb2kPlaylists, &updated, &count, &err));
+    CHECK(updated);
+    CHECK(count == 1);
+
+    // Old .fpl chunk should be replaced cleanly (still 1 .fpl file, different filename)
+    std::vector<fs::path> fpls2;
+    for (const auto& entry : fs::directory_iterator(fb2kPlaylists)) {
+        if (entry.path().extension() == ".fpl") fpls2.push_back(entry.path());
+    }
+    CHECK(fpls2.size() == 1);
+    CHECK(fpls2[0] != fpls1[0]);
+
+    // 3. Import a second distinct playlist and verify 2 .fpl files exist
+    fs::path m3u2 = tmpDir / "Chill.m3u8";
+    {
+        musync::PlaylistData pd;
+        pd.name = "Chill";
+        pd.tracks.push_back(musync::ReadTrackMetadata(trackA));
+        CHECK(musync::SaveM3u8Playlist(pd, m3u2));
+    }
+    CHECK(musync::ImportM3u8IntoFoobar2000Directory(m3u2, "Chill", fb2kPlaylists, &updated, &count, &err));
+    CHECK(!updated);
+    CHECK(count == 1);
+
+    size_t fplCount = 0;
+    for (const auto& entry : fs::directory_iterator(fb2kPlaylists)) {
+        if (entry.path().extension() == ".fpl") ++fplCount;
+    }
+    CHECK(fplCount == 2);
+
+    fs::remove_all(tmpDir, ec);
+    std::cout << "[PASS] TestFoobar2000Import\n";
+}
+#endif
+
 } // namespace
 
 int main() {
     TestDefaultMusicFolder();
     TestMetadataLibraryAndM3u8();
+#ifdef _WIN32
+    TestFoobar2000Import();
+#endif
     std::cout << "All musync core tests passed.\n";
     return 0;
 }

@@ -1,6 +1,9 @@
 #include "MainFrame.h"
 #include "DragDropData.h"
 #include "PlatformPaths.h"
+#ifdef _WIN32
+#include "Foobar2000Import.h"
+#endif
 
 #include <wx/config.h>
 #include <wx/dirdlg.h>
@@ -175,6 +178,54 @@ void MainFrame::BuildLayout() {
             m_browserPanel->RefreshPlaylistsView();
         }
     };
+#ifdef _WIN32
+    browserCb.onImportToFoobar2000 = [this](const fs::path& plPath) {
+        if (IsFoobar2000Running()) {
+            wxMessageBox(
+                wxS("Cannot import while foobar2000 is running. Please close foobar2000 and try again."),
+                wxS("Import to foobar2000"),
+                wxOK | wxICON_WARNING,
+                this);
+            return;
+        }
+
+        // If this playlist is currently open with unsaved edits in either pane, offer to save first
+        const std::string targetKey = MakePathLookupKey(plPath);
+        for (PlaylistPane* pane : {m_leftPlaylistPane, m_rightPlaylistPane}) {
+            if (pane && pane->HasPlaylist() && pane->IsDirty() && pane->CurrentPlaylist().HasFile() &&
+                MakePathLookupKey(pane->CurrentPlaylist().filePath) == targetKey) {
+                int ans = wxMessageBox(
+                    wxString::Format(wxS("Playlist \"%s\" has unsaved changes. Save before importing to foobar2000?"),
+                                     wxString::FromUTF8(pane->CurrentPlaylist().name)),
+                    wxS("Import to foobar2000"),
+                    wxYES_NO | wxCANCEL | wxICON_QUESTION,
+                    this);
+                if (ans == wxCANCEL) {
+                    return;
+                }
+                if (ans == wxYES && !pane->SavePlaylist()) {
+                    return;
+                }
+                break;
+            }
+        }
+
+        const std::string plName = PathToUtf8(plPath.stem());
+        Foobar2000ImportResult res = ImportM3u8ToFoobar2000(plPath, plName);
+        if (res.success) {
+            SetStatusText(wxString::FromUTF8(res.message));
+            wxMessageBox(wxString::FromUTF8(res.message),
+                         wxS("Import to foobar2000"),
+                         wxOK | wxICON_INFORMATION,
+                         this);
+        } else {
+            wxMessageBox(wxString::FromUTF8(res.message),
+                         wxS("Import to foobar2000"),
+                         wxOK | wxICON_WARNING,
+                         this);
+        }
+    };
+#endif
 
     m_browserPanel = new LibraryBrowserPanel(m_leftSplitter, std::move(browserCb));
     m_leftSplitter->SplitHorizontally(m_trackInfoPanel, m_browserPanel, 300);

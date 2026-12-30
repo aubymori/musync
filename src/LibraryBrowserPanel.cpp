@@ -20,6 +20,9 @@ namespace {
 enum {
     ID_PL_OPEN_LEFT = wxID_HIGHEST + 100,
     ID_PL_OPEN_RIGHT,
+#ifdef _WIN32
+    ID_PL_IMPORT_FOOBAR2000,
+#endif
     ID_PL_NEW,
     ID_PL_RENAME,
     ID_PL_DELETE,
@@ -212,6 +215,10 @@ void LibraryBrowserPanel::OnPlaylistContextMenu(wxContextMenuEvent& /*event*/) {
         menu.Append(ID_PL_OPEN_LEFT, wxS("Load in Left Pane"));
         menu.Append(ID_PL_OPEN_RIGHT, wxS("Load in Right Pane"));
         menu.AppendSeparator();
+#ifdef _WIN32
+        menu.Append(ID_PL_IMPORT_FOOBAR2000, wxS("Import to foobar2000"));
+        menu.AppendSeparator();
+#endif
         menu.Append(ID_PL_RENAME, wxS("Rename Playlist..."));
         menu.Append(ID_PL_DELETE, wxS("Delete Playlist"));
         menu.AppendSeparator();
@@ -226,6 +233,10 @@ void LibraryBrowserPanel::OnPlaylistContextMenu(wxContextMenuEvent& /*event*/) {
         m_callbacks.onLoadPlaylist(m_library->Playlists()[static_cast<size_t>(sel)].filePath, 0);
     } else if (chosen == ID_PL_OPEN_RIGHT && hasSelection && m_callbacks.onLoadPlaylist) {
         m_callbacks.onLoadPlaylist(m_library->Playlists()[static_cast<size_t>(sel)].filePath, 1);
+#ifdef _WIN32
+    } else if (chosen == ID_PL_IMPORT_FOOBAR2000 && hasSelection && m_callbacks.onImportToFoobar2000) {
+        m_callbacks.onImportToFoobar2000(m_library->Playlists()[static_cast<size_t>(sel)].filePath);
+#endif
     } else if (chosen == ID_PL_NEW && m_callbacks.onRequestNewPlaylist) {
         m_callbacks.onRequestNewPlaylist();
     } else if (chosen == ID_PL_RENAME && hasSelection) {
